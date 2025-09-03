@@ -7,7 +7,7 @@ const prisma = new PrismaClient();
 export async function GET() {
     try {
         const todos = await prisma.todo.findMany({
-            orderBy: { id: 'desc' }
+            orderBy: { id: 'desc' },
         });
         return NextResponse.json(todos);
     } catch (error) {
