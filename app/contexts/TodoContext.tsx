@@ -17,6 +17,7 @@ interface TodoContextType {
     setNewTodo: (value: string) => void;
     setFilter: (filter: 'all' | 'completed' | 'active') => void;
     addTodo: (e: React.FormEvent) => Promise<void>;
+    addTodoFromAI: (title: string) => Promise<void>;
     deleteTodo: (id: number) => Promise<void>;
     updateTodo: (id: number, title: string) => Promise<void>;
     toggleComplete: (id: number, is_completed: boolean) => Promise<void>;
@@ -81,11 +82,31 @@ export const TodoProvider: React.FC<TodoProviderProps> = ({ children }) => {
 
             if (response.ok) {
                 const newTodoItem = await response.json();
-                setTodos([newTodoItem, ...todos]);
+                setTodos(prevTodos => [newTodoItem, ...prevTodos]);
                 setNewTodo("");
             }
         } catch (error) {
             console.error('Error adding todo:', error);
+        }
+    };
+
+    const addTodoFromAI = async (title: string) => {
+        try {
+            const response = await fetch('/api/todos', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ title }),
+            });
+
+            if (response.ok) {
+                const newTodoItem = await response.json();
+                setTodos(prevTodos => [newTodoItem, ...prevTodos]);
+            }
+        } catch (error) {
+            console.error('Error adding todo:', error);
+            throw error;
         }
     };
 
@@ -96,7 +117,7 @@ export const TodoProvider: React.FC<TodoProviderProps> = ({ children }) => {
             });
 
             if (response.ok) {
-                setTodos(todos.filter(todo => todo.id !== id));
+                setTodos(prevTodos => prevTodos.filter(todo => todo.id !== id));
             }
         } catch (error) {
             console.error('Error deleting todo:', error);
@@ -114,7 +135,7 @@ export const TodoProvider: React.FC<TodoProviderProps> = ({ children }) => {
             });
 
             if (response.ok) {
-                setTodos(todos.map(todo => todo.id === id ? { ...todo, title } : todo));
+                setTodos(prevTodos => prevTodos.map(todo => todo.id === id ? { ...todo, title } : todo));
             }
         } catch (error) {
             console.error('Error updating todo:', error);
@@ -132,7 +153,7 @@ export const TodoProvider: React.FC<TodoProviderProps> = ({ children }) => {
             });
 
             if (response.ok) {
-                setTodos(todos.map(todo => todo.id === id ? { ...todo, is_completed } : todo));
+                setTodos(prevTodos => prevTodos.map(todo => todo.id === id ? { ...todo, is_completed } : todo));
             }
         } catch (error) {
             console.error('Error toggling todo completion:', error);
@@ -146,7 +167,7 @@ export const TodoProvider: React.FC<TodoProviderProps> = ({ children }) => {
             });
 
             if (response.ok) {
-                setTodos(todos.filter(todo => !todo.is_completed));
+                setTodos(prevTodos => prevTodos.filter(todo => !todo.is_completed));
             }
         } catch (error) {
             console.error('Error clearing completed todos:', error);
@@ -188,6 +209,7 @@ export const TodoProvider: React.FC<TodoProviderProps> = ({ children }) => {
         setNewTodo,
         setFilter,
         addTodo,
+        addTodoFromAI,
         deleteTodo,
         updateTodo,
         toggleComplete,
